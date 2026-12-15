@@ -1,34 +1,47 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
+  variable: "--font-jetbrains",
+  weight: ["500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "Control de Asistencia",
-  description: "Gestión de horarios y asistencias",
+  title: "Turnos · Control de Asistencia",
+  description: "Gestión diaria y mensual de horarios y asistencias",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Asistencia",
+    title: "Turnos",
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = {
+  themeColor: "#ea044e",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="es" className={`${jakarta.variable} ${jetbrains.variable}`}>
+      <body className="font-sans min-h-screen">
+        {children}
+        <BottomNav />
+      </body>
     </html>
   );
 }

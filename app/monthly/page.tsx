@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Download,
+  Search,
+  Calendar,
+  AlertCircle,
+  Check,
+  X,
+  FileText,
+} from "lucide-react";
 
 interface AbsenceDetail {
   date: string;
@@ -51,13 +62,24 @@ const LEAVE_LABELS: Record<string, string> = {
 };
 
 function getCurrentMonth(): string {
-  return new Date().toLocaleDateString("en-CA").slice(0, 7); // YYYY-MM
+  return new Date().toLocaleDateString("en-CA").slice(0, 7);
 }
 
 function shiftMonth(monthStr: string, delta: number): string {
   const [y, m] = monthStr.split("-").map(Number);
   const dt = new Date(y, m - 1 + delta, 1);
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatReadableMonth(monthStr: string): string {
+  if (!monthStr) return "";
+  const [y, m] = monthStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, 1);
+  const formatted = new Intl.DateTimeFormat("es-AR", {
+    month: "long",
+    year: "numeric",
+  }).format(dt);
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
 export default function MonthlyReportPage() {
@@ -67,6 +89,10 @@ export default function MonthlyReportPage() {
   const [search, setSearch] = useState("");
   const [onlyAbsences, setOnlyAbsences] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMonth(getCurrentMonth());
+  }, []);
 
   const fetchReport = useCallback(async (targetMonth: string) => {
     setLoading(true);
@@ -81,14 +107,10 @@ export default function MonthlyReportPage() {
     }
   }, []);
 
-    useEffect(() => {
-     setMonth(getCurrentMonth());
-    }, []);
-
   useEffect(() => {
     if (!month) return;
     fetchReport(month);
-    }, [month, fetchReport]);
+  }, [month, fetchReport]);
 
   const filteredEmployees = (report?.employees ?? []).filter((e) => {
     const matchesSearch = e.fullName
@@ -125,7 +147,7 @@ export default function MonthlyReportPage() {
     ]);
 
     const csv =
-      "\uFEFF" + // BOM para que Excel lea bien las tildes
+      "\uFEFF" +
       [header.join(";"), ...rows.map((r) => r.join(";"))].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -137,109 +159,171 @@ export default function MonthlyReportPage() {
     URL.revokeObjectURL(url);
   };
 
+  const totalShifts =
+    (report?.summary.present ?? 0) +
+    (report?.summary.absent ?? 0) +
+    (report?.summary.pending ?? 0);
+  const presentPct =
+    totalShifts > 0 ? ((report?.summary.present ?? 0) / totalShifts) * 100 : 0;
+  const absentPct =
+    totalShifts > 0 ? ((report?.summary.absent ?? 0) / totalShifts) * 100 : 0;
+
   return (
-    <main className="max-w-4xl mx-auto p-4 pb-20 space-y-5">
+    <main className="max-w-2xl mx-auto px-4 pt-5 pb-28 space-y-5">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">Seguimiento mensual</h1>
-          <Link href="/" className="text-xs text-blue-600 hover:underline">
-            ← Volver a asistencia diaria
-          </Link>
+          <h1 className="text-[18px] font-bold tracking-[-0.02em] leading-tight">
+            Seguimiento mensual
+          </h1>
+          <p className="text-[12px] text-(--ink-tertiary)">
+            Presentismo, faltas y licencias del equipo
+          </p>
         </div>
 
         <button
           onClick={handleExportCsv}
           disabled={!report || report.employees.length === 0}
-          className="text-sm px-3 py-1.5 rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-40 font-medium"
+          className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-(--surface-card) shadow-card text-[13px] font-semibold text-(--ink-obsidian) hover:bg-(--surface-hover) disabled:opacity-40 transition-[background-color,transform] duration-150 active:scale-[0.97]"
         >
-          Exportar CSV
+          <Download className="w-4 h-4 text-(--peya-pink)" />
+          <span>CSV</span>
         </button>
       </header>
 
       {/* Selector de mes */}
-      <div className="flex items-center justify-between bg-white border rounded-xl p-2 shadow-sm">
+      <section className="bg-(--surface-card) rounded-2xl p-1.5 shadow-card flex items-center justify-between gap-1">
         <button
-          onClick={() => setMonth((m) => shiftMonth(m, -1))}
-          className="px-3 py-2 rounded-lg hover:bg-gray-100 font-bold"
+          onClick={() => month && setMonth((m) => shiftMonth(m, -1))}
           aria-label="Mes anterior"
+          className="w-11 h-11 rounded-xl flex items-center justify-center text-(--ink-secondary) hover:bg-(--surface-hover) transition-[background-color,transform] duration-150 active:scale-[0.96]"
         >
-          ←
+          <ChevronLeft className="w-5 h-5" />
         </button>
-        <input
-          type="month"
-          value={month}
-          onChange={(e) => e.target.value && setMonth(e.target.value)}
-          className="text-sm font-medium border rounded-lg px-2 py-1.5"
-        />
-        <button
-          onClick={() => setMonth((m) => shiftMonth(m, 1))}
-          className="px-3 py-2 rounded-lg hover:bg-gray-100 font-bold"
-          aria-label="Mes siguiente"
-        >
-          →
-        </button>
-      </div>
 
-      {/* Tarjetas de resumen global */}
+        <label className="relative flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-(--surface-hover) cursor-pointer transition-colors">
+          <Calendar className="w-4 h-4 text-(--peya-pink) shrink-0" />
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">
+            {month ? formatReadableMonth(month) : "Cargando..."}
+          </span>
+          <input
+            type="month"
+            value={month}
+            onChange={(e) => e.target.value && setMonth(e.target.value)}
+            className="absolute inset-0 opacity-0 cursor-pointer"
+            aria-label="Seleccionar mes"
+          />
+        </label>
+
+        <button
+          onClick={() => month && setMonth((m) => shiftMonth(m, 1))}
+          aria-label="Mes siguiente"
+          className="w-11 h-11 rounded-xl flex items-center justify-center text-(--ink-secondary) hover:bg-(--surface-hover) transition-[background-color,transform] duration-150 active:scale-[0.96]"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </section>
+
+      {/* Foco principal: Presentismo global */}
       {report && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-            <div className="text-xl font-bold text-blue-700">
-              {report.summary.globalAttendanceRate !== null
-                ? `${report.summary.globalAttendanceRate}%`
-                : "-"}
+        <section className="bg-(--surface-card) rounded-2xl p-4 shadow-card space-y-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-(--ink-tertiary)">
+                Presentismo global
+              </span>
+              <div className="flex items-baseline gap-2 mt-0.5 tabular-nums">
+                <span className="text-[32px] font-bold tracking-[-0.03em] leading-none text-(--ink-obsidian)">
+                  {report.summary.globalAttendanceRate !== null
+                    ? `${report.summary.globalAttendanceRate}%`
+                    : "—"}
+                </span>
+                <span className="text-[13px] font-medium text-(--ink-tertiary)">
+                  {report.summary.employeesCount} empleados
+                </span>
+              </div>
             </div>
-            <div className="text-xs text-blue-700">Presentismo</div>
+
+            {report.summary.leaves > 0 && (
+              <span className="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-(--status-leave-soft) text-(--status-leave) tabular-nums">
+                <FileText className="w-3.5 h-3.5" />
+                {report.summary.leaves} lic.
+              </span>
+            )}
           </div>
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-            <div className="text-xl font-bold text-emerald-700">
-              {report.summary.present}
-            </div>
-            <div className="text-xs text-emerald-700">Presentes</div>
+
+          <div className="h-2.5 w-full rounded-full bg-(--surface-inset) overflow-hidden flex">
+            <div
+              style={{ width: `${presentPct}%` }}
+              className="h-full bg-(--status-present) transition-[width] duration-300 ease-out"
+            />
+            <div
+              style={{ width: `${absentPct}%` }}
+              className="h-full bg-(--status-absent) transition-[width] duration-300 ease-out"
+            />
           </div>
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-            <div className="text-xl font-bold text-red-700">
-              {report.summary.absent}
-            </div>
-            <div className="text-xs text-red-700">Faltas</div>
+
+          <div className="flex items-center justify-between text-[12px] font-medium tabular-nums pt-0.5">
+            <span className="flex items-center gap-1.5 text-(--status-present)">
+              <span className="w-2 h-2 rounded-full bg-(--status-present)" />
+              {report.summary.present} presentes
+            </span>
+            <span className="flex items-center gap-1.5 text-(--status-absent)">
+              <span className="w-2 h-2 rounded-full bg-(--status-absent)" />
+              {report.summary.absent} faltas
+            </span>
+            <span className="flex items-center gap-1.5 text-(--ink-tertiary)">
+              <span className="w-2 h-2 rounded-full bg-(--ink-muted)" />
+              {report.summary.pending} pend.
+            </span>
           </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <div className="text-xl font-bold text-amber-700">
-              {report.summary.leaves}
-            </div>
-            <div className="text-xs text-amber-700">Licencias</div>
-          </div>
-        </div>
+        </section>
       )}
 
       {/* Buscador y filtro */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar empleado..."
-          className="flex-1 text-sm border rounded-xl px-3 py-2 bg-white"
-        />
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-(--ink-tertiary) absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar empleado..."
+            className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-(--surface-inset) text-[14px] text-(--ink-obsidian) placeholder:text-(--ink-tertiary) focus:bg-(--surface-card) focus:outline-none focus:ring-2 focus:ring-(--peya-pink) transition-colors"
+          />
+        </div>
+
         <button
           onClick={() => setOnlyAbsences((v) => !v)}
-          className={`text-sm px-4 py-2 rounded-xl border font-medium transition ${
+          className={`h-11 px-3.5 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
             onlyAbsences
-              ? "bg-red-600 text-white border-red-600"
-              : "bg-white text-gray-700 hover:bg-gray-50"
+              ? "bg-(--status-absent) text-white shadow-sm"
+              : "bg-(--surface-card) shadow-card text-(--ink-secondary) hover:bg-(--surface-hover)"
           }`}
         >
-          Solo con faltas
+          <AlertCircle className="w-4 h-4" />
+          <span>Con faltas</span>
         </button>
       </div>
 
-      {/* Listado de empleados */}
+      {/* Listado */}
       {loading ? (
-        <p className="text-center text-sm text-gray-500 py-8">Cargando...</p>
+        <div className="space-y-2.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="h-18 rounded-2xl bg-(--surface-card) shadow-card animate-pulse"
+            />
+          ))}
+        </div>
       ) : filteredEmployees.length === 0 ? (
-        <div className="text-center py-10 border rounded-xl bg-gray-50 text-sm text-gray-500">
-          No hay registros para mostrar en <strong>{month}</strong>.
+        <div className="bg-(--surface-card) rounded-2xl p-8 shadow-card text-center space-y-1">
+          <p className="text-[15px] font-semibold text-(--ink-obsidian)">
+            Sin registros para mostrar
+          </p>
+          <p className="text-[13px] text-(--ink-tertiary)">
+            Probá cambiando de mes o limpiando el filtro.
+          </p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -251,77 +335,88 @@ export default function MonthlyReportPage() {
             return (
               <div
                 key={emp.employeeId}
-                className="border rounded-xl bg-white shadow-sm overflow-hidden"
+                className="bg-(--surface-card) rounded-2xl shadow-card overflow-hidden"
               >
                 <button
                   onClick={() =>
                     setExpandedId(isExpanded ? null : emp.employeeId)
                   }
-                  className="w-full p-3.5 text-left flex items-center justify-between gap-3 hover:bg-gray-50"
+                  className="w-full p-3.5 text-left flex items-center justify-between gap-3 hover:bg-(--surface-hover)/60 transition-colors"
                 >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-gray-900 truncate">
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[15px] font-semibold tracking-[-0.01em] text-(--ink-obsidian) truncate">
                       {emp.fullName}
                     </div>
-                    <div className="text-xs text-gray-500">
-                      {emp.role ?? "Sin rol"} · {emp.workDays} turnos
+                    <div className="flex items-center gap-1.5 text-[12px] text-(--ink-tertiary)">
+                      {emp.role && (
+                        <span className="px-2 py-0.5 rounded-md bg-(--peya-plum-soft) text-(--peya-plum) font-medium truncate max-w-[140px]">
+                          {emp.role}
+                        </span>
+                      )}
+                      <span className="tabular-nums">
+                        {emp.workDays} turnos
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 text-xs font-medium">
-                    <span className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">
-                      ✓ {emp.present}
+                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold px-2 py-1 rounded-lg bg-(--status-present-soft) text-(--status-present)">
+                      <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      {emp.present}
                     </span>
+
                     <span
-                      className={`px-2 py-1 rounded-lg ${
+                      className={`inline-flex items-center gap-0.5 text-[12px] font-semibold px-2 py-1 rounded-lg ${
                         emp.absent > 0
-                          ? "bg-red-100 text-red-700 font-bold"
-                          : "bg-gray-100 text-gray-500"
+                          ? "bg-(--status-absent-soft) text-(--status-absent)"
+                          : "bg-(--surface-inset) text-(--ink-tertiary)"
                       }`}
                     >
-                      ✕ {emp.absent}
+                      <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      {emp.absent}
                     </span>
-                    {emp.leaves > 0 && (
-                      <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700">
-                        Lic: {emp.leaves}
-                      </span>
-                    )}
-                    <span className="w-11 text-right font-mono text-gray-700">
+
+                    <span className="w-10 text-right font-mono text-[13px] font-semibold text-(--ink-obsidian)">
                       {emp.attendanceRate !== null
                         ? `${emp.attendanceRate}%`
-                        : "-"}
+                        : "—"}
                     </span>
+
+                    <ChevronDown
+                      className={`w-4 h-4 text-(--ink-tertiary) transition-transform duration-200 ${
+                        isExpanded ? "rotate-180" : ""
+                      }`}
+                    />
                   </div>
                 </button>
 
-                {/* Detalle desplegable de faltas y licencias */}
                 {isExpanded && (
-                  <div className="border-t bg-gray-50 px-4 py-3 text-xs space-y-3">
+                  <div className="border-t border-(--border-subtle) bg-(--floor-canvas)/70 px-4 py-3 text-[12px] space-y-3">
                     {!hasDetails ? (
-                      <p className="text-gray-500">
+                      <p className="text-(--ink-tertiary)">
                         Sin faltas ni licencias registradas este mes.
                       </p>
                     ) : (
                       <>
                         {emp.absencesDetail.length > 0 && (
-                          <div>
-                            <div className="font-semibold text-red-700 mb-1">
+                          <div className="space-y-1.5">
+                            <div className="font-semibold text-(--status-absent)">
                               Faltas ({emp.absencesDetail.length})
                             </div>
-                            <ul className="space-y-1">
+                            <ul className="space-y-1.5">
                               {emp.absencesDetail.map((a) => (
                                 <li
                                   key={a.date}
-                                  className="flex flex-wrap gap-2 text-gray-700"
+                                  className="flex flex-wrap items-center gap-2 text-(--ink-secondary)"
                                 >
-                                  <span className="font-mono font-medium">
+                                  <span className="font-mono font-semibold tabular-nums px-2 py-0.5 rounded bg-(--surface-card) ring-1 ring-(--border-subtle)">
                                     {a.date}
                                   </span>
-                                  <span className="text-gray-500">
-                                    ({a.startTime} - {a.endTime ?? "?"})
+                                  <span className="font-mono tabular-nums text-(--ink-tertiary)">
+                                    {a.startTime} – {a.endTime ?? "?"}
                                   </span>
                                   {a.notes && (
-                                    <span className="italic text-gray-600">
+                                    <span className="italic text-(--ink-secondary)">
                                       — {a.notes}
                                     </span>
                                   )}
@@ -332,24 +427,24 @@ export default function MonthlyReportPage() {
                         )}
 
                         {emp.leavesDetail.length > 0 && (
-                          <div>
-                            <div className="font-semibold text-amber-700 mb-1">
+                          <div className="space-y-1.5">
+                            <div className="font-semibold text-(--status-leave)">
                               Licencias ({emp.leavesDetail.length})
                             </div>
-                            <ul className="space-y-1">
+                            <ul className="space-y-1.5">
                               {emp.leavesDetail.map((l) => (
                                 <li
                                   key={l.date}
-                                  className="flex flex-wrap gap-2 text-gray-700"
+                                  className="flex flex-wrap items-center gap-2 text-(--ink-secondary)"
                                 >
-                                  <span className="font-mono font-medium">
+                                  <span className="font-mono font-semibold tabular-nums px-2 py-0.5 rounded bg-(--surface-card) ring-1 ring-(--border-subtle)">
                                     {l.date}
                                   </span>
-                                  <span>
+                                  <span className="px-2 py-0.5 rounded-full bg-(--status-leave-soft) text-(--status-leave) font-medium">
                                     {LEAVE_LABELS[l.type] ?? l.type}
                                   </span>
                                   {l.notes && (
-                                    <span className="italic text-gray-600">
+                                    <span className="italic text-(--ink-secondary)">
                                       — {l.notes}
                                     </span>
                                   )}

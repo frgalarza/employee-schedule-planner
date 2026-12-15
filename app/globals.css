@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Superficies */
+  --floor-canvas: #f7f6f9;
+  --surface-card: #ffffff;
+  --surface-inset: #efebf3;
+  --surface-hover: #f2eff6;
+
+  /* Tinta (4 niveles de jerarquía) */
+  --ink-obsidian: #160b1e;
+  --ink-secondary: #4e4259;
+  --ink-tertiary: #7c7088;
+  --ink-muted: #a499af;
+
+  /* Bordes sutiles */
+  --border-subtle: rgba(22, 11, 30, 0.08);
+  --border-strong: rgba(22, 11, 30, 0.14);
+
+  /* Identidad PedidosYa (acento contenido) */
+  --peya-pink: #ea044e;
+  --peya-pink-hover: #cc0343;
+  --peya-pink-soft: #fde8ef;
+  --peya-plum: #2e1a47;
+  --peya-plum-soft: #f3eef8;
+
+  /* Semánticos de asistencia (separados del acento de marca) */
+  --status-present: #009963;
+  --status-present-soft: #e6f7f0;
+  --status-absent: #d92d20;
+  --status-absent-soft: #fef2f2;
+  --status-leave: #b45309;
+  --status-leave-soft: #fef3c7;
+
+  /* Elevación en capas */
+  --shadow-card: 0 0 0 1px rgba(22, 11, 30, 0.06),
+    0 1px 2px -1px rgba(22, 11, 30, 0.06),
+    0 4px 12px -2px rgba(22, 11, 30, 0.04);
+  --shadow-nav: 0 -1px 0 rgba(22, 11, 30, 0.06),
+    0 -8px 24px -8px rgba(22, 11, 30, 0.08);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--floor-canvas);
+  color: var(--ink-obsidian);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-nav {
+  box-shadow: var(--shadow-nav);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
