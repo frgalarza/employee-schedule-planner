@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ShiftType {
+  WORK
+  FREE
+  STUDY_LEAVE
+  OTHER_LEAVE
+  CASUAL_DAY
+}
+
+enum AttendanceStatus {
+  PENDING
+  PRESENT
+  ABSENT
+  LATE
+}
+
+model Employee {
+  id             String   @id @default(cuid())
+  fullName       String
+  normalizedName String   @unique // ej: "joaquin rodriguez" (sin tildes ni mayúsculas)
+  role           String?  // ej: "Pickers 48h", "Store Manager 48h"
+  active         Boolean  @default(true)
+  shifts         Shift[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Shift {
+  id               String           @id @default(cuid())
+  employeeId       String
+  employee         Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date             DateTime         @db.Date 
+  type             ShiftType        @default(WORK)
+  startTime        String?          // "07:00"
+  endTime          String?          // "15:00"
+  attendanceStatus AttendanceStatus @default(PENDING)
+  notes            String?
+  markedAt         DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([employeeId, date]) // Clave para el upsert: 1 turno por empleado por día
+  @@index([date])              // Acelera la vista diaria y los filtros por mes
+}
